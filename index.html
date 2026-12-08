@@ -67,6 +67,17 @@
       <!-- Minimal Action Buttons -->
       <div class="flex items-center gap-2">
         <button
+          id="headerTxtImportBtn"
+          onclick="triggerTxtPicker('workspace')"
+          class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium transition"
+        >
+          <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>
+          </svg>
+          <span>Import .txt</span>
+        </button>
+
+        <button
           id="headerImportBtn"
           onclick="openImportModal()"
           class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition"
@@ -99,14 +110,29 @@
     </div>
   </header>
 
+  <!-- Hidden .txt File Input -->
+  <input
+    id="txtFileInput"
+    type="file"
+    accept=".txt,text/plain"
+    class="hidden"
+    onchange="handleTxtFileSelect(event)"
+  />
+
   <!-- Main Content Area -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
-    <!-- Empty State: Immediate Centered Paste Area -->
+    <!-- Empty State: Immediate Centered Paste & .txt Drop Area -->
     <section id="emptyPasteSection" class="max-w-lg mx-auto mt-6 sm:mt-12">
-      <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div
+        id="emptyDropZone"
+        ondragover="handleEmptyDragOver(event)"
+        ondragleave="handleEmptyDragLeave(event)"
+        ondrop="handleEmptyDrop(event)"
+        class="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm transition-colors"
+      >
         <div class="flex items-center justify-between mb-3">
-          <label for="initialPasteInput" class="text-sm font-medium text-slate-900">Paste Names</label>
+          <label for="initialPasteInput" class="text-sm font-medium text-slate-900">Paste Names or Drop .txt</label>
           <span id="initialDetectedCount" class="text-xs font-mono text-slate-500">0 names</span>
         </div>
 
@@ -114,14 +140,25 @@
           id="initialPasteInput"
           rows="10"
           oninput="updateInitialCount()"
-          placeholder="Paste names here (one per line)..."
+          placeholder="Paste names here (one per line) or drop a .txt file..."
           class="w-full p-3.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/10 transition leading-relaxed"
         ></textarea>
 
-        <div class="mt-4 flex items-center justify-end">
+        <div class="mt-4 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onclick="triggerTxtPicker('empty')"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-sm font-medium transition"
+          >
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/>
+            </svg>
+            <span>Import .txt</span>
+          </button>
+
           <button
             onclick="loadInitialNames()"
-            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-medium transition"
+            class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-sm font-medium transition"
           >
             Load Names
           </button>
@@ -213,7 +250,19 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label for="modalPasteInput" class="text-xs font-medium text-slate-600">One name per line</label>
-            <span id="modalDetectedCount" class="text-xs font-mono text-slate-500">0 names</span>
+            <div class="flex items-center gap-3">
+              <button
+                type="button"
+                onclick="triggerTxtPicker('modal')"
+                class="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 transition"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+                </svg>
+                <span>Choose .txt</span>
+              </button>
+              <span id="modalDetectedCount" class="text-xs font-mono text-slate-500">0 names</span>
+            </div>
           </div>
           <textarea
             id="modalPasteInput"
@@ -242,6 +291,32 @@
         </button>
         <button onclick="submitModalImport()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white transition">
           Load Names
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- .txt Append / Replace Confirmation Modal (when list is already active) -->
+  <div id="txtChoiceModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-xs" role="dialog" aria-modal="true">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-900">Import .txt</h2>
+        <button onclick="closeTxtChoiceModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-2">
+        <p id="txtChoiceSummary" class="text-sm font-medium text-slate-900">0 names ready</p>
+        <p id="txtChoiceFilename" class="text-xs font-mono text-slate-500 truncate"></p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="applyPendingTxtImport('replace')" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition">
+          Replace List
+        </button>
+        <button onclick="applyPendingTxtImport('append')" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white transition">
+          Append
         </button>
       </div>
     </div>
@@ -279,6 +354,8 @@
     let currentFilter = 'all'; // 'all' | 'in_sanga' | 'not_in_sanga'
     let searchQuery = '';
     let toastTimer = null;
+    let txtImportTarget = 'empty'; // 'empty' | 'workspace' | 'modal'
+    let pendingTxtNames = [];
 
     document.addEventListener('DOMContentLoaded', () => {
       loadFromStorage();
@@ -384,6 +461,7 @@
       const emptySection = document.getElementById('emptyPasteSection');
       const workspaceSection = document.getElementById('workspaceSection');
       const headerCounter = document.getElementById('headerCounter');
+      const headerTxtImportBtn = document.getElementById('headerTxtImportBtn');
       const headerImportBtn = document.getElementById('headerImportBtn');
       const copyResultsBtn = document.getElementById('copyResultsBtn');
       const clearAllBtn = document.getElementById('clearAllBtn');
@@ -393,6 +471,7 @@
         emptySection.classList.remove('hidden');
         workspaceSection.classList.add('hidden');
         headerCounter.classList.add('hidden');
+        headerTxtImportBtn.classList.add('hidden');
         headerImportBtn.classList.add('hidden');
         copyResultsBtn.classList.add('hidden');
         clearAllBtn.classList.add('hidden');
@@ -403,6 +482,7 @@
       emptySection.classList.add('hidden');
       workspaceSection.classList.remove('hidden');
       headerCounter.classList.remove('hidden');
+      headerTxtImportBtn.classList.remove('hidden');
       headerImportBtn.classList.remove('hidden');
       copyResultsBtn.classList.remove('hidden');
       clearAllBtn.classList.remove('hidden');
@@ -689,9 +769,140 @@
       }, 2400);
     }
 
+    // .txt File Picker & Drag-and-Drop Handlers
+    function triggerTxtPicker(target) {
+      txtImportTarget = target;
+      const input = document.getElementById('txtFileInput');
+      input.value = '';
+      input.click();
+    }
+
+    function handleTxtFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      readTxtFile(file, txtImportTarget);
+    }
+
+    function handleEmptyDragOver(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const zone = document.getElementById('emptyDropZone');
+      zone.classList.add('border-blue-600', 'bg-blue-50/40');
+      zone.classList.remove('border-slate-200', 'bg-slate-50/70');
+    }
+
+    function handleEmptyDragLeave(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.currentTarget.contains(event.relatedTarget)) return;
+      const zone = document.getElementById('emptyDropZone');
+      zone.classList.remove('border-blue-600', 'bg-blue-50/40');
+      zone.classList.add('border-slate-200', 'bg-slate-50/70');
+    }
+
+    function handleEmptyDrop(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const zone = document.getElementById('emptyDropZone');
+      zone.classList.remove('border-blue-600', 'bg-blue-50/40');
+      zone.classList.add('border-slate-200', 'bg-slate-50/70');
+
+      const file = event.dataTransfer?.files?.[0];
+      if (!file) return;
+      readTxtFile(file, 'empty');
+    }
+
+    function readTxtFile(file, target) {
+      if (!file.name.toLowerCase().endsWith('.txt') && file.type && !file.type.startsWith('text/')) {
+        showToast('Please select a .txt file');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = String(e.target?.result || '');
+        const names = parseNames(text);
+        if (names.length === 0) {
+          showToast('No names found in file');
+          return;
+        }
+
+        if (target === 'modal') {
+          const modalInput = document.getElementById('modalPasteInput');
+          const existing = modalInput.value.trim();
+          modalInput.value = existing ? `${existing}\n${names.join('\n')}` : names.join('\n');
+          updateModalCount();
+          showToast(`Added ${names.length} ${names.length === 1 ? 'name' : 'names'} from ${file.name}`);
+          return;
+        }
+
+        if (members.length === 0) {
+          members = names.map(name => ({
+            id: crypto.randomUUID(),
+            name,
+            inSanga: false,
+            telegramId: ''
+          }));
+          document.getElementById('initialPasteInput').value = '';
+          saveToStorage();
+          render();
+          showToast(`Loaded ${names.length} ${names.length === 1 ? 'name' : 'names'}`);
+        } else {
+          pendingTxtNames = names;
+          document.getElementById('txtChoiceSummary').textContent = `${names.length} ${names.length === 1 ? 'name' : 'names'} found`;
+          document.getElementById('txtChoiceFilename').textContent = file.name;
+          openTxtChoiceModal();
+        }
+      };
+      reader.onerror = () => {
+        showToast('Failed to read file');
+      };
+      reader.readAsText(file);
+    }
+
+    function openTxtChoiceModal() {
+      const modal = document.getElementById('txtChoiceModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTxtChoiceModal() {
+      const modal = document.getElementById('txtChoiceModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      pendingTxtNames = [];
+    }
+
+    function applyPendingTxtImport(mode) {
+      if (pendingTxtNames.length === 0) {
+        closeTxtChoiceModal();
+        return;
+      }
+
+      const newEntries = pendingTxtNames.map(name => ({
+        id: crypto.randomUUID(),
+        name,
+        inSanga: false,
+        telegramId: ''
+      }));
+
+      if (mode === 'replace') {
+        members = newEntries;
+      } else {
+        members = [...members, ...newEntries];
+      }
+
+      closeTxtChoiceModal();
+      resetFilters();
+      saveToStorage();
+      render();
+      showToast(`Loaded ${newEntries.length} ${newEntries.length === 1 ? 'name' : 'names'}`);
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeImportModal();
+        closeTxtChoiceModal();
         closeClearModal();
       }
     });
