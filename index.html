@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sanga Verifier</title>
+  <link rel="icon" href="data:," />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -79,7 +80,7 @@
           <svg class="w-3.5 h-3.5 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
           </svg>
-          <span>Reload a.txt</span>
+          <span>Reload name.txt</span>
         </button>
 
         <button
@@ -96,45 +97,29 @@
     </div>
   </header>
 
-  <!-- Hidden Fallback File Input (only used if browser blocks file:// fetch) -->
-  <input
-    id="fallbackFileInput"
-    type="file"
-    accept=".txt,text/plain"
-    class="hidden"
-    onchange="handleFallbackFileSelect(event)"
-  />
-
   <!-- Main Content Area -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
 
     <!-- Loading State -->
     <section id="loadingSection" class="py-20 text-center">
-      <p class="text-sm text-slate-500">Loading a.txt...</p>
+      <p class="text-sm text-slate-500">Loading name.txt...</p>
     </section>
 
-    <!-- Minimal Fallback State (only shown if ./a.txt cannot be fetched directly) -->
+    <!-- Error State (only shown if ./name.txt cannot be fetched) -->
     <section id="errorSection" class="hidden max-w-md mx-auto mt-10">
       <div class="bg-slate-50/70 border border-slate-200 rounded-2xl p-6 space-y-4">
         <div class="space-y-1.5">
-          <h2 class="text-sm font-semibold text-slate-900">Unable to auto-load ./a.txt</h2>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            Browsers block automatic <code class="font-mono text-slate-800">fetch('./a.txt')</code> when opened directly via <code class="font-mono text-slate-800">file://</code>. Run a local server in this folder (such as <code class="font-mono text-slate-800">python -m http.server</code>, <code class="font-mono text-slate-800">npx serve</code>, or VS Code Live Server), or select <code class="font-mono text-slate-800">a.txt</code> manually below.
+          <h2 id="errorTitle" class="text-sm font-semibold text-slate-900">Unable to auto-load ./name.txt</h2>
+          <p id="errorDescription" class="text-xs text-slate-600 leading-relaxed">
+            Browsers block automatic <code class="font-mono text-slate-800">fetch('./name.txt')</code> when opened directly via <code class="font-mono text-slate-800">file://</code>. Run a local server in this folder (such as <code class="font-mono text-slate-800">python -m http.server</code>, <code class="font-mono text-slate-800">npx serve</code>, or VS Code Live Server).
           </p>
         </div>
 
         <div class="flex items-center gap-2.5 pt-1">
           <button
             type="button"
-            onclick="document.getElementById('fallbackFileInput').click()"
+            onclick="fetchFromNameTxt(true)"
             class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition"
-          >
-            Select a.txt
-          </button>
-          <button
-            type="button"
-            onclick="fetchFromATxt(true)"
-            class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium transition"
           >
             Retry
           </button>
@@ -211,18 +196,18 @@
   </main>
 
   <!-- Reload Confirmation Modal (only shown when progress exists) -->
-  <div id="reloadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-xs" role="dialog" aria-modal="true">
+  <div id="reloadModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/30 backdrop-blur-sm" role="dialog" aria-modal="true">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-sm w-full shadow-xl overflow-hidden">
       <div class="p-5 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-900">Reload ./a.txt?</h2>
-        <p class="text-xs text-slate-500 leading-relaxed">This will re-fetch <code class="font-mono text-slate-700">./a.txt</code> and reset your current checkboxes and Telegram IDs.</p>
+        <h2 class="text-sm font-semibold text-slate-900">Reload ./name.txt?</h2>
+        <p class="text-xs text-slate-500 leading-relaxed">This will re-fetch <code class="font-mono text-slate-700">./name.txt</code> and reset your current checkboxes and Telegram IDs.</p>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
         <button onclick="closeReloadModal()" class="px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition">
           Cancel
         </button>
         <button onclick="confirmReload()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white transition">
-          Reload a.txt
+          Reload name.txt
         </button>
       </div>
     </div>
@@ -236,7 +221,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'sanga_verifier_atxt_v1';
+    const STORAGE_KEY = 'sanga_verifier_nametxt_v1';
+    const NAME_FILE_PATH = './name.txt';
 
     let members = [];
     let currentFilter = 'all'; // 'all' | 'in_sanga' | 'not_in_sanga'
@@ -246,11 +232,12 @@
     document.addEventListener('DOMContentLoaded', async () => {
       updateFilterTabsUI();
       const restored = loadFromStorage();
-      if (restored && members.length > 0) {
+      const hasProgress = restored && members.some(m => m.inSanga || m.telegramId.trim().length > 0);
+      if (hasProgress) {
         showView('workspace');
         render();
       } else {
-        await fetchFromATxt(false);
+        await fetchFromNameTxt(false);
       }
     });
 
@@ -304,24 +291,45 @@
     // Parse names cleanly (one per line, strips optional numbering like "1. " or "1) ")
     function parseNames(rawText) {
       if (!rawText || !rawText.trim()) return [];
-      return rawText
+      const lines = rawText
         .split(/\r?\n/)
         .map(line => line.trim())
         .map(line => line.replace(/^\d+[\.\)\-\:]\s+/, '').trim())
         .filter(line => line.length > 0);
+
+      if (lines.length > 1 && /^participant\s*name$/i.test(lines[0])) {
+        lines.shift();
+      }
+
+      return lines;
     }
 
-    async function fetchFromATxt(notifyOnSuccess = false) {
+    function showFetchError(errorDetail) {
+      const titleEl = document.getElementById('errorTitle');
+      const descEl = document.getElementById('errorDescription');
+      const isFileProtocol = window.location.protocol === 'file:';
+
+      if (isFileProtocol) {
+        titleEl.textContent = 'Unable to auto-load ./name.txt';
+        descEl.innerHTML = 'Browsers block automatic <code class="font-mono text-slate-800">fetch(\'./name.txt\')</code> when opened directly via <code class="font-mono text-slate-800">file://</code>. Run a local server in this folder (such as <code class="font-mono text-slate-800">python -m http.server</code>, <code class="font-mono text-slate-800">npx serve</code>, or VS Code Live Server).';
+      } else {
+        titleEl.textContent = 'Unable to load ./name.txt';
+        descEl.innerHTML = `Could not fetch <code class="font-mono text-slate-800">./name.txt</code> (${escapeHtml(errorDetail || 'file not found')}). Make sure <code class="font-mono text-slate-800">name.txt</code> is deployed alongside <code class="font-mono text-slate-800">index.html</code>.`;
+      }
+      showView('error');
+    }
+
+    async function fetchFromNameTxt(notifyOnSuccess = false) {
       showView('loading');
       try {
-        const response = await fetch('./a.txt', { cache: 'no-store' });
+        const response = await fetch(NAME_FILE_PATH, { cache: 'no-store' });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
         const text = await response.text();
         const names = parseNames(text);
         if (names.length === 0) {
-          throw new Error('a.txt is empty');
+          throw new Error('name.txt is empty');
         }
 
         members = names.map(name => ({
@@ -337,47 +345,18 @@
         render();
 
         if (notifyOnSuccess) {
-          showToast(`Loaded ${members.length} ${members.length === 1 ? 'name' : 'names'} from a.txt`);
+          showToast(`Loaded ${members.length} ${members.length === 1 ? 'name' : 'names'} from name.txt`);
         }
       } catch (err) {
-        console.warn('Auto-fetch ./a.txt failed:', err);
+        console.warn('Auto-fetch ./name.txt failed:', err);
         if (members.length > 0) {
           showView('workspace');
           render();
-          showToast('Could not reload ./a.txt');
+          showToast('Could not reload ./name.txt');
         } else {
-          showView('error');
+          showFetchError(err?.message);
         }
       }
-    }
-
-    function handleFallbackFileSelect(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = String(e.target?.result || '');
-        const names = parseNames(text);
-        if (names.length === 0) {
-          showToast('No names found in file');
-          return;
-        }
-
-        members = names.map(name => ({
-          id: generateId(),
-          name,
-          inSanga: false,
-          telegramId: ''
-        }));
-
-        saveToStorage();
-        resetFilters(false);
-        showView('workspace');
-        render();
-        showToast(`Loaded ${members.length} ${members.length === 1 ? 'name' : 'names'}`);
-      };
-      reader.readAsText(file);
     }
 
     function handleReloadClick() {
@@ -385,7 +364,7 @@
       if (hasProgress) {
         openReloadModal();
       } else {
-        fetchFromATxt(true);
+        fetchFromNameTxt(true);
       }
     }
 
@@ -403,7 +382,7 @@
 
     function confirmReload() {
       closeReloadModal();
-      fetchFromATxt(true);
+      fetchFromNameTxt(true);
     }
 
     function updateCounters() {
@@ -607,34 +586,46 @@
       document.querySelectorAll('.filter-tab').forEach(btn => {
         const isActive = btn.dataset.filter === currentFilter;
         btn.className = isActive
-          ? 'filter-tab px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-xs transition'
+          ? 'filter-tab px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-900 shadow-sm transition'
           : 'filter-tab px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
       });
     }
 
     // Copy Checked Results to Clipboard
-    function copyResults() {
+    async function copyResults() {
       const verified = members.filter(m => m.inSanga);
       if (verified.length === 0) {
         showToast('No members marked in Sanga yet');
         return;
       }
 
-      const lines = verified.map((m, idx) => {
+      const text = verified.map((m, idx) => {
         const tg = m.telegramId.trim();
         return tg ? `${idx + 1}. ${m.name} - ${tg}` : `${idx + 1}. ${m.name}`;
-      });
+      }).join('\n');
+
+      const successMsg = `Copied ${verified.length} verified ${verified.length === 1 ? 'entry' : 'entries'}`;
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+          return;
+        } catch (err) {
+          console.warn('Clipboard API failed, falling back to execCommand:', err);
+        }
+      }
 
       const temp = document.createElement('textarea');
-      temp.value = lines.join('\n');
+      temp.value = text;
       temp.style.position = 'fixed';
       temp.style.left = '-9999px';
       document.body.appendChild(temp);
       temp.select();
 
       try {
-        document.execCommand('copy');
-        showToast(`Copied ${verified.length} verified ${verified.length === 1 ? 'entry' : 'entries'}`);
+        const ok = document.execCommand('copy');
+        showToast(ok ? successMsg : 'Unable to copy');
       } catch (e) {
         showToast('Unable to copy');
       } finally {
